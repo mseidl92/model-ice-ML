@@ -6,8 +6,8 @@ Classes:
 
 Methods:
 
-- predict_nn: Method to predict added mass and potential damping tensors using the feed-forward NN models.
-- predict_cnn: Method to predict added mass and potential damping tensors using the CNN-based models.
+- predict_nn: Method to predict added mass tensors using the feed-forward NN models.
+- predict_cnn: Method to predict added mass tensors using the CNN-based models.
 - image_from_polygon: Method to generate a binary image suited as input for the CNN-based models from a list of vertices.
 
 """
@@ -37,13 +37,13 @@ class FeedforwardNeuralNetModel(nn.Module):
         return self.linear_relu_stack(x)
 
 
-def predict_nn(vertices: np.ndarray, thickness: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def predict_nn(vertices: np.ndarray, thickness: float) -> tuple[np.ndarray, np.ndarray]:
     """
-    Predict added mass tensors and potential damping tensor from floe shape and thickness.
+    Predict added mass tensors from floe shape and thickness.
 
     :param vertices: Vertices of polygon making up floe polygonal prism shape as numpy array.
     :param thickness: Thickness of floe as float.
-    :return: Tuple of added mass tensors (0 and infinite wave frequency) and potential damping tensor as numpy arrays.
+    :return: Tuple of added mass tensors (0 and infinite wave frequency) as numpy arrays.
     """
     # validate inputs
     if len(vertices.shape) != 2:
@@ -64,23 +64,16 @@ def predict_nn(vertices: np.ndarray, thickness: float) -> tuple[np.ndarray, np.n
         torch.load('./models/model_added_mass_infinite_wave_frequency_n{}.pth'.format(vertices.shape[0]),
                    map_location=torch.device('cpu'),
                    weights_only=True))
-    potential_damping = FeedforwardNeuralNetModel(vertices.shape[0]*2+1, 256)
-    potential_damping.load_state_dict(
-        torch.load('./models/model_potential_damping_n{}.pth'.format(vertices.shape[0]),
-                   map_location=torch.device('cpu'),
-                   weights_only=True))
 
     # set models to evaluation mode
     added_mass_0.eval()
     added_mass_inf.eval()
-    potential_damping.eval()
 
     # make prediction
     inputs = torch.from_numpy(np.hstack((vertices.flatten(), thickness))).to(dtype=torch.float32)
     with torch.no_grad():
         added_mass_0_tensor = added_mass_0(inputs).numpy()
         added_mass_inf_tensor = added_mass_inf(inputs).numpy()
-        potential_damping_tensor = potential_damping(inputs).numpy()
 
     # reverse normalization
     added_mass_0_tensor = (added_mass_0_tensor
@@ -89,11 +82,8 @@ def predict_nn(vertices: np.ndarray, thickness: float) -> tuple[np.ndarray, np.n
     added_mass_inf_tensor = (added_mass_inf_tensor
                            * np.load('./models/added_mass_infinite_wave_frequency_norm_mult.npy')
                            + np.load('./models/added_mass_infinite_wave_frequency_norm_add.npy')).reshape((6,6))
-    potential_damping_tensor = (potential_damping_tensor
-                           * np.load('./models/potential_damping_norm_mult.npy')
-                           + np.load('./models/potential_damping_norm_add.npy')).reshape((6,6))
 
-    return added_mass_0_tensor, added_mass_inf_tensor, potential_damping_tensor
+    return added_mass_0_tensor, added_mass_inf_tensor
 
 
 class CNNModel(nn.Module):
@@ -123,15 +113,14 @@ class CNNModel(nn.Module):
         return out
 
 
-def predict_cnn(image: np.ndarray, pixel_size: float, thickness: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def predict_cnn(image: np.ndarray, pixel_size: float, thickness: float) -> tuple[np.ndarray, np.ndarray]:
     """
-    Predict added mass tensors and potential damping tensor from 128x128 binary image of floe shape, image pixel size
-    and thickness.
+    Predict added mass tensors from 128x128 binary image of floe shape, image pixel size and thickness.
 
     :param image: 128x128 binary image of floe shape as numpy array.
     :param pixel_size: Pixel size of floe image as float.
     :param thickness: Thickness of floe as float.
-    :return: Tuple of added mass tensors (0 and infinite wave frequency) and potential damping tensor as numpy arrays.
+    :return: Tuple of added mass tensors (0 and infinite wave frequency) as numpy arrays.
     """
     # validate inputs
     if len(image.shape) != 2 or image.shape[0] != 128 or image.shape[1] != 128:
@@ -148,16 +137,10 @@ def predict_cnn(image: np.ndarray, pixel_size: float, thickness: float) -> tuple
         torch.load('./models/model_added_mass_infinite_wave_frequency_cnn.pth',
                    map_location=torch.device('cpu'),
                    weights_only=True))
-    potential_damping = CNNModel(256)
-    potential_damping.load_state_dict(
-        torch.load('./models/model_potential_damping_cnn.pth',
-                   map_location=torch.device('cpu'),
-                   weights_only=True))
 
     # set models to evaluation mode
     added_mass_0.eval()
     added_mass_inf.eval()
-    potential_damping.eval()
 
     # make prediction
     inputs = (torch.from_numpy(image).to(dtype=torch.float32),
@@ -165,7 +148,6 @@ def predict_cnn(image: np.ndarray, pixel_size: float, thickness: float) -> tuple
     with torch.no_grad():
         added_mass_0_tensor = added_mass_0(inputs).numpy()
         added_mass_inf_tensor = added_mass_inf(inputs).numpy()
-        potential_damping_tensor = potential_damping(inputs).numpy()
 
     # reverse normalization
     added_mass_0_tensor = (added_mass_0_tensor
@@ -174,11 +156,8 @@ def predict_cnn(image: np.ndarray, pixel_size: float, thickness: float) -> tuple
     added_mass_inf_tensor = (added_mass_inf_tensor
                              * np.load('./models/added_mass_infinite_wave_frequency_norm_mult.npy')
                              + np.load('./models/added_mass_infinite_wave_frequency_norm_add.npy')).reshape((6, 6))
-    potential_damping_tensor = (potential_damping_tensor
-                                * np.load('./models/potential_damping_norm_mult.npy')
-                                + np.load('./models/potential_damping_norm_add.npy')).reshape((6, 6))
 
-    return added_mass_0_tensor, added_mass_inf_tensor, potential_damping_tensor
+    return added_mass_0_tensor, added_mass_inf_tensor
 
 
 def image_from_polygon(vertices: np.ndarray, resolution: int = 128):
