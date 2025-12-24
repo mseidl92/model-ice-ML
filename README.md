@@ -7,7 +7,7 @@ to be published
 
 ## dataset
 
-The dataset maps polygonal prisms with properties selected according to that of model ice to their added mass tensors. A polygonal prism is defined by the vertices (x,y-pairs) of a convex polygon (n-gon with n in [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) and its thickness. Added mass tensors are given at zero and infinite wave frequency and have been determined using the WAMIT computational package. 
+The dataset maps polygonal prisms with properties selected according to that of model ice to their added mass tensors. A polygonal prism is defined by the vertices (x,y-pairs) of a convex polygon (n-gon with n in [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) and its thickness. Added mass tensors are given at zero and infinite wave frequency and have been determined using the WAMIT computational package (WAMIT's density normalization was reversed for the provided data). 
 
 For each n the datasets contains a folder that in turn contains 4 npy-files that can be loaded into numpy arrays. Each of the arrays contains the previously mentioned properties of exactly 10,000 prisms. Corresponding data of a single prism has the same index along the axis of size 10,000 in each of the 4 npy-files.
 

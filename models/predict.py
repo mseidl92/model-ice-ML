@@ -53,6 +53,10 @@ def predict_nn(vertices: np.ndarray, thickness: float) -> tuple[np.ndarray, np.n
     if vertices.shape[0] < 3 or vertices.shape[1] > 12:
         raise ValueError('vertices must have between 3 and 12 rows (other ML models are unavailable)')
 
+    # normalize inputs
+    vertices *= .1607236030127373
+    thickness *= 5.
+
     # load models
     added_mass_0 = FeedforwardNeuralNetModel(vertices.shape[0]*2+1, 1024)
     added_mass_0.load_state_dict(
@@ -75,13 +79,15 @@ def predict_nn(vertices: np.ndarray, thickness: float) -> tuple[np.ndarray, np.n
         added_mass_0_tensor = added_mass_0(inputs).numpy()
         added_mass_inf_tensor = added_mass_inf(inputs).numpy()
 
-    # reverse normalization
-    added_mass_0_tensor = (added_mass_0_tensor
+    # reverse normalization (factor 1002.5 due to model training on density normalized datasets)
+    added_mass_0_tensor = ((added_mass_0_tensor
                            * np.load('./models/added_mass_0_wave_frequency_norm_mult.npy')
                            + np.load('./models/added_mass_0_wave_frequency_norm_add.npy')).reshape((6,6))
-    added_mass_inf_tensor = (added_mass_inf_tensor
-                           * np.load('./models/added_mass_infinite_wave_frequency_norm_mult.npy')
-                           + np.load('./models/added_mass_infinite_wave_frequency_norm_add.npy')).reshape((6,6))
+                           * 1002.5)
+    added_mass_inf_tensor = ((added_mass_inf_tensor
+                             * np.load('./models/added_mass_infinite_wave_frequency_norm_mult.npy')
+                             + np.load('./models/added_mass_infinite_wave_frequency_norm_add.npy')).reshape((6,6))
+                             * 1002.5)
 
     return added_mass_0_tensor, added_mass_inf_tensor
 
@@ -126,6 +132,10 @@ def predict_cnn(image: np.ndarray, pixel_size: float, thickness: float) -> tuple
     if len(image.shape) != 2 or image.shape[0] != 128 or image.shape[1] != 128:
         raise ValueError('image must be a 128x128 array')
 
+    # normalize inputs
+    pixel_size *= .1607236030127373 # model was trained on normalized polygons, match sizes through pixel_size
+    thickness *= 5.
+
     # load models
     added_mass_0 = CNNModel(1024)
     added_mass_0.load_state_dict(
@@ -149,13 +159,15 @@ def predict_cnn(image: np.ndarray, pixel_size: float, thickness: float) -> tuple
         added_mass_0_tensor = added_mass_0(inputs).numpy()
         added_mass_inf_tensor = added_mass_inf(inputs).numpy()
 
-    # reverse normalization
-    added_mass_0_tensor = (added_mass_0_tensor
+    # reverse normalization (factor 1002.5 due to model training on density normalized datasets)
+    added_mass_0_tensor = ((added_mass_0_tensor
                            * np.load('./models/added_mass_0_wave_frequency_norm_mult.npy')
                            + np.load('./models/added_mass_0_wave_frequency_norm_add.npy')).reshape((6, 6))
-    added_mass_inf_tensor = (added_mass_inf_tensor
+                           * 1002.5)
+    added_mass_inf_tensor = ((added_mass_inf_tensor
                              * np.load('./models/added_mass_infinite_wave_frequency_norm_mult.npy')
                              + np.load('./models/added_mass_infinite_wave_frequency_norm_add.npy')).reshape((6, 6))
+                             * 1002.5)
 
     return added_mass_0_tensor, added_mass_inf_tensor
 
