@@ -1,8 +1,10 @@
 # model-ice-ML
 
-This repository contains a dataset of added mass tensors of model ice floes of different geometries as well as machine learning models to predict them. If using the dataset or the machine learning models for scientific research, please cite the related paper:
+This repository contains a dataset of added mass tensors of model ice floes of different geometries as well as machine learning models to predict them. If using the dataset or the machine learning models for scientific research, please cite the [related paper](https://www.sciencedirect.com/science/article/pii/S0165232X26001333):
 ```
-to be published
+Marius Seidl, Kevin A. Murrant, Bruce W.T. Quinton, Andrew Vardy,
+"Predictive models for the added mass of model ice floes using supervised learning",
+Cold Regions Science and Technology, Volume 248, 2026, 104951, doi: 10.1016/j.coldregions.2026.104951.
 ```
 
 ## dataset
